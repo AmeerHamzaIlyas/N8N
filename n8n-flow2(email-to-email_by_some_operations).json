@@ -1,0 +1,401 @@
+{
+  "name": "n8n-flow2(email_code-To-email(add code comments and code summary))",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### Steps\n1. Read the code related mail --> trigger\n2.  Summarise the code using LLM.\n3. Generate the comments in code without changing original code\n4. execute parallel both 2 and 3 steps.\n5. merge into a single instance\n6. send these changings as a mail",
+        "height": 192,
+        "width": 464
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        736,
+        -272
+      ],
+      "typeVersion": 1,
+      "id": "065bd0d6-d252-49f3-9134-98b99f67f509",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "sender": "ameerhamzapu838@gmail.com"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d7ecc31c-bb35-418e-99c3-84cb9282dc4b",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "RYhC08hm2r4lGUak",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Given the code bellow\nCode:\n\n {{ $json.text }}\nGenerate the comments inside the provided code and not modify the existing code lines.\njust add comments for better understanding",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a helpful assistent to write python. you can help me in adding comments in code"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        -128
+      ],
+      "id": "a2c16d9a-6718-4d1a-bd46-d4256785f813",
+      "name": "Comment_Addition"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        320
+      ],
+      "id": "0b7440de-cf19-44e0-9d15-9995578bf6c7",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "EVrgnwkLGgbCWtIe",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        32
+      ],
+      "id": "2b815337-fcc3-40a6-88bc-3aac2297323c",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "EVrgnwkLGgbCWtIe",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Given the code bellow\nCode:\n {{ $json.text }}\ncreate the simple summary of provided code in simple language. and, you should note the summary should contain all the details that are described in the provided code. no add any extra infomation from your aspects. ",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Behave like you are an python expert and generate the summary that describe all details that are in the code in simple understandable language."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        208,
+        176
+      ],
+      "id": "59f112ce-9fa7-4346-a165-04d6d08ca785",
+      "name": "Summary_Addition"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "0f448ef5-060b-4927-9799-666b61dc2ab5",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        848,
+        0
+      ],
+      "id": "483d9686-4a38-497b-bd47-8d2f9a237aaa",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "sendTo": "ameerhamzapu838@gmail.com",
+        "subject": "Code with comments and summary",
+        "emailType": "text",
+        "message": "=Commented code:\n {{ $json.text[0] }}\n\nSummary of code:\n{{ $json.text[1] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1632,
+        0
+      ],
+      "id": "494cd584-e5a0-4d9a-a268-107c137afc46",
+      "name": "Send a message",
+      "webhookId": "f79c00b2-efae-47ab-b741-d8728d6e85c8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "RYhC08hm2r4lGUak",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7e0f2e3-6fe0-4eca-a351-a16bde7e924c",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1072,
+        128
+      ],
+      "id": "a71bf7c1-b710-4dff-9d44-48b48623fc9a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        336
+      ],
+      "id": "b694dce5-c167-41ad-a488-777f59927479",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "EVrgnwkLGgbCWtIe",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "change this code comments and summary into proper format readable form.\ncode with commented in proper color snipet and summary in proper bullets.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Bellow is provided a code\n Code:\n {{ $json.text }}\n\nSummary:\n{{ $json.text[1] }}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1280,
+        128
+      ],
+      "id": "953f983f-b2b6-421e-adfb-13ba08463694",
+      "name": "For-Better-Response"
+    },
+    {
+      "parameters": {
+        "content": "To give prompt to LLM -->",
+        "height": 80,
+        "width": 182,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -16,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "3ab950c1-f31b-43a1-b676-04836781c664",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Comment_Addition",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Summary_Addition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment_Addition": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Comment_Addition",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summary_Addition",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary_Addition": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "For-Better-Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "For-Better-Response",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For-Better-Response": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "57e392cc-fd85-46d0-9e26-a5d2f21ce555",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0fae7b1b3ce3ddf7a15580970702f51f6328e3cb8fdc2a96db850eeda516e501"
+  },
+  "nodeGroups": [],
+  "id": "fwom9Cl2sFhcXNTu",
+  "tags": []
+}
